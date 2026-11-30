@@ -1,3 +1,4 @@
+import json
 import os
 import time
 
@@ -21,6 +22,10 @@ SYSTEM_PROMPT = (
     '{"action":"done","reason":"objectif atteint"}\n'
     "Règles: les coordonnées sont en pixels, origine en haut à gauche de l'écran. "
     "Agis étape par étape, ne clique que sur des éléments clairement identifiés. "
+    "Pour ouvrir une application, la méthode la plus fiable est Spotlight : "
+    '{"action":"key","keys":["command","space"]}, puis {"action":"type","text":"calculatrice"}, '
+    'puis {"action":"key","keys":["enter"]}. '
+    "Si une action ne change rien à l'écran, essaie autre chose. "
     "Quand l'objectif est atteint, réponds avec l'action done."
 )
 
@@ -49,6 +54,8 @@ class Agent:
         self.log = log
         self.history = []
         self.errors = 0
+        self._last_action_key = None
+        self._repeat = 0
 
     def _emit(self, event):
         self.history.append(event)
@@ -70,9 +77,10 @@ class Agent:
 
     def run(self, goal):
         os.makedirs(self.run_dir, exist_ok=True)
+        w, h = control.screen_size()
         messages = [
             {"role": "system", "text": SYSTEM_PROMPT},
-            {"role": "user", "text": f"Objectif: {goal}"},
+            {"role": "user", "text": f"Objectif: {goal}\nTaille de l'écran: {w}x{h} pixels, origine en haut à gauche."},
         ]
         self._emit({"type": "start", "goal": goal})
         for step in range(1, self.max_steps + 1):
@@ -105,15 +113,35 @@ class Agent:
             self.errors = 0
             self._emit({"type": "action", "step": step, "action": action, "screenshot": shot_path})
             self.log(f"[étape {step}] {action}")
-            try:
-                self.policy.check(action)
-            except actions.ActionDenied as e:
-                self._emit({"type": "denied", "step": step, "action": action, "reason": str(e)})
-                return self.history
             if action["action"] == "done":
                 self._emit({"type": "done", "step": step, "reason": action["reason"]})
                 return self.history
             if action["action"] == "screenshot":
+                continue
+            key = json.dumps(action, sort_keys=True)
+            if key == self._last_action_key:
+                self._repeat += 1
+            else:
+                self._repeat = 1
+                self._last_action_key = key
+            if self._repeat >= 3:
+                self._emit({"type": "stuck", "step": step, "action": action})
+                messages.append(
+                    {
+                        "role": "user",
+                        "text": "La même action a été proposée 3 fois de suite sans que l'écran change. "
+                        "Change de stratégie : par exemple Spotlight (key command+space), tape le nom de l'app, puis Entrée.",
+                    }
+                )
+                self._repeat = 0
+                self._last_action_key = None
+            try:
+                self.policy.check(action)
+            except actions.ActionDenied as e:
+                self._emit({"type": "denied", "step": step, "action": action, "reason": str(e)})
+                messages.append(
+                    {"role": "user", "text": "Action refusée par l'utilisateur. Propose une autre action."}
+                )
                 continue
             result = control.execute(action)
             messages.append({"role": "user", "text": f"Résultat: {result}"})

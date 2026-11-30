@@ -64,12 +64,19 @@ class LoopTest(unittest.TestCase):
         hist = self._agent(llm, max_steps=10).run("test")
         self.assertEqual(hist[-1]["type"], "abort")
 
-    def test_confirmation_denied(self):
-        llm = FakeLLM(['{"action":"click","x":1,"y":1}'])
+    def test_confirmation_denied_continues(self):
+        llm = FakeLLM(['{"action":"click","x":1,"y":1}', '{"action":"done","reason":"ok"}'])
         policy = Policy(require_confirmation=True, confirm_callback=lambda a: False)
         hist = self._agent(llm, max_steps=5, policy=policy).run("test")
-        self.assertEqual(hist[-1]["type"], "denied")
+        self.assertTrue(any(h["type"] == "denied" for h in hist))
+        self.assertEqual(hist[-1]["type"], "done")
         self.assertEqual(self.executed, [])
+
+    def test_stuck_detection(self):
+        llm = FakeLLM(['{"action":"click","x":1,"y":1}'] * 4 + ['{"action":"done","reason":"ok"}'])
+        hist = self._agent(llm, max_steps=6).run("test")
+        self.assertTrue(any(h["type"] == "stuck" for h in hist))
+        self.assertEqual(hist[-1]["type"], "done")
 
     def test_screenshots_saved(self):
         llm = FakeLLM(['{"action":"screenshot"}', '{"action":"done","reason":"ok"}'])
