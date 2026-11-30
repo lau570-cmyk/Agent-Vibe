@@ -48,6 +48,21 @@ dernière capture d'écran de l'agent, permet de saisir un objectif et suit les 
 direct. Le serveur n'écoute que sur `127.0.0.1` et exige le jeton affiché au démarrage.
 En mode `--serve`, les actions ne demandent pas de confirmation individuelle.
 
+## Icône sur le bureau / dans le Dock
+
+Sur le Mac, après l'installation :
+
+```bash
+bash scripts/create-launcher.sh
+```
+
+Ce script crée :
+
+- `~/Desktop/Mac-Agent.app` : une app avec le logo (`assets/logo.png`) comme icône. Double-clic → démarre le serveur local et ouvre l'interface dans Safari. Glisse-la dans le Dock ou `Applications` pour un accès permanent.
+- `~/Desktop/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`).
+
+Pour régénérer le logo : `python3 scripts/make-logo.py` (génère `assets/logo.png` et le jeu d'icônes `.iconset`).
+
 ## Variables d'environnement
 
 | Variable | Rôle | Défaut |
