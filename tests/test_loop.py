@@ -22,15 +22,18 @@ class LoopTest(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.mkdtemp()
         self._cap = screen.capture_png_bytes
+        self._jpg = screen.png_to_jpeg
         self._exec = control.execute
         self._size = control.screen_size
         screen.capture_png_bytes = lambda max_width=1440: b"fakepng"
+        screen.png_to_jpeg = lambda png, max_width=1280, quality=80: b"fakejpg"
         control.screen_size = lambda: (1920, 1080)
         self.executed = []
         control.execute = lambda a: self.executed.append(a) or "ok"
 
     def tearDown(self):
         screen.capture_png_bytes = self._cap
+        screen.png_to_jpeg = self._jpg
         control.execute = self._exec
         control.screen_size = self._size
 
