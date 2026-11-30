@@ -5,7 +5,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 source .venv/bin/activate
 
-LOG="$(mktemp /tmp/mac-agent-serve.XXXXXX.log)"
+LOG="$(mktemp "${TMPDIR:-/tmp}/mac-agent-serve.XXXXXX")"
 python -m agent --serve --port 8765 >"$LOG" 2>&1 &
 SERVER_PID=$!
 
