@@ -6,7 +6,7 @@ raccourci clavier, défilement…).
 
 ## Prérequis
 
-- macOS, Python 3.10+
+- macOS, **Python 3.10+ recommandé (3.12+ conseillé)** : le Python 3.9 système livré avec macOS peut causer des échecs de compilation, voir « Dépannage »
 - Deux permissions dans **Réglages Système > Confidentialité et sécurité** :
   - **Accessibilité** (pour la souris et le clavier)
   - **Enregistrement d'écran** (pour les captures)
@@ -90,6 +90,30 @@ Pour régénérer le logo : `python3 scripts/make-logo.py` (génère `assets/log
 - La saisie `type` vise du texte ASCII (les caractères accentués passent mal via
   pyautogui) ; utiliser plutôt des raccourcis ou copier-coller.
 - La qualité dépend du modèle de vision choisi.
+
+## Dépannage
+
+**`ERROR: Failed building wheel for pyobjc-core` pendant `pip install -r requirements.txt`**
+Cause : pip tente de compiler pyobjc depuis les sources et échoue avec les Xcode récents (warnings `-Werror`).
+Solutions, dans l'ordre :
+1. Mettre à jour pip puis réessayer : `python3 -m pip install --upgrade pip` (les versions épinglées de pyobjc dans `requirements.txt` fournissent des roues précompilées, aucune compilation)
+2. Si ça échoue encore, utiliser un Python récent (3.12/3.13 depuis [python.org](https://www.python.org/downloads/)) :
+   ```bash
+   cd ~/Agent-Vibe && rm -rf .venv
+   /Library/Frameworks/Python.framework/Versions/3.13/bin/python3 -m venv .venv
+   source .venv/bin/activate && pip install -r requirements.txt
+   ```
+
+**`command not found: python3`** → installer Python depuis [python.org](https://www.python.org/downloads/) (case « Add Python to PATH » cochée).
+
+**Comment vérifier que l'agent voit bien l'écran** (permission Enregistrement d'écran) :
+```bash
+cd ~/Agent-Vibe && source .venv/bin/activate
+python3 -c "from agent import screen; open('/tmp/test-ecran.png','wb').write(screen.capture_png_bytes())"
+open /tmp/test-ecran.png
+```
+Si l'image montre ton écran, c'est bon. Sinon : Réglages Système → Confidentialité et sécurité → Enregistrement d'écran → coche Terminal.
+Sinon, après chaque exécution, les fichiers `runs/<date>/step-XXX.png` contiennent exactement ce que l'agent a vu à chaque étape, et l'interface `--serve` affiche cette vue en direct.
 
 ## Tests
 

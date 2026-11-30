@@ -1,3 +1,6 @@
 pyautogui>=0.9.54
+pyobjc-core>=10,<11
+pyobjc-framework-Cocoa>=10,<11
+pyobjc-framework-Quartz>=10,<11
 Pillow>=10.0.0
 mss>=9.0.0
