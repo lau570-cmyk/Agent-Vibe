@@ -1,0 +1,81 @@
+import os
+import tempfile
+import unittest
+
+from agent import control, loop, screen
+from agent.policy import Policy
+
+
+class FakeLLM:
+    def __init__(self, responses):
+        self.responses = list(responses)
+        self.calls = 0
+
+    def chat(self, messages):
+        self.calls += 1
+        if self.responses:
+            return self.responses.pop(0)
+        return '{"action":"done","reason":"fin"}'
+
+
+class LoopTest(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.mkdtemp()
+        self._cap = screen.capture_png_bytes
+        self._exec = control.execute
+        self._size = control.screen_size
+        screen.capture_png_bytes = lambda max_width=1440: b"fakepng"
+        control.screen_size = lambda: (1920, 1080)
+        self.executed = []
+        control.execute = lambda a: self.executed.append(a) or "ok"
+
+    def tearDown(self):
+        screen.capture_png_bytes = self._cap
+        control.execute = self._exec
+        control.screen_size = self._size
+
+    def _agent(self, llm, **kw):
+        return loop.Agent(llm, run_dir=os.path.join(self.tmp, "run"), log=lambda *a: None, **kw)
+
+    def test_done_stops(self):
+        llm = FakeLLM(['{"action":"click","x":5,"y":5}', '{"action":"done","reason":"fait"}'])
+        hist = self._agent(llm, max_steps=10).run("test")
+        self.assertEqual(hist[-1]["type"], "done")
+        self.assertEqual(llm.calls, 2)
+        self.assertEqual(len(self.executed), 1)
+
+    def test_max_steps(self):
+        llm = FakeLLM(['{"action":"click","x":1,"y":1}'] * 10)
+        hist = self._agent(llm, max_steps=3).run("test")
+        self.assertEqual(hist[-1]["type"], "max_steps")
+        self.assertEqual(llm.calls, 3)
+
+    def test_invalid_then_recover(self):
+        llm = FakeLLM(['pas de json ici', '{"action":"done","reason":"ok"}'])
+        hist = self._agent(llm, max_steps=5).run("test")
+        self.assertEqual(hist[-1]["type"], "done")
+        self.assertTrue(any(h["type"] == "error" for h in hist))
+
+    def test_too_many_errors_aborts(self):
+        llm = FakeLLM(["rien"] * 10)
+        hist = self._agent(llm, max_steps=10).run("test")
+        self.assertEqual(hist[-1]["type"], "abort")
+
+    def test_confirmation_denied(self):
+        llm = FakeLLM(['{"action":"click","x":1,"y":1}'])
+        policy = Policy(require_confirmation=True, confirm_callback=lambda a: False)
+        hist = self._agent(llm, max_steps=5, policy=policy).run("test")
+        self.assertEqual(hist[-1]["type"], "denied")
+        self.assertEqual(self.executed, [])
+
+    def test_screenshots_saved(self):
+        llm = FakeLLM(['{"action":"screenshot"}', '{"action":"done","reason":"ok"}'])
+        agent = self._agent(llm, max_steps=5)
+        agent.run("test")
+        files = os.listdir(agent.run_dir)
+        self.assertIn("step-001.png", files)
+        self.assertIn("step-002.png", files)
+
+
+if __name__ == "__main__":
+    unittest.main()

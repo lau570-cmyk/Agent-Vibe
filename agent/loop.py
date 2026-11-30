@@ -1,0 +1,91 @@
+import os
+import time
+
+from . import actions, control, screen
+from .policy import Policy
+
+SYSTEM_PROMPT = (
+    "Tu es un agent autonome qui pilote un ordinateur Mac en regardant son écran. "
+    "À chaque étape, tu reçois la capture d'écran courante et l'historique récent. "
+    "Tu réponds UNIQUEMENT par un seul objet JSON (éventuellement dans un bloc ```json) décrivant UNE action. "
+    "Actions disponibles:\n"
+    '{"action":"click","x":100,"y":200,"button":"left"} (button: left|right|middle, facultatif)\n'
+    '{"action":"double_click","x":100,"y":200}\n'
+    '{"action":"move","x":100,"y":200}\n'
+    '{"action":"type","text":"bonjour"}\n'
+    '{"action":"key","keys":["command","s"]}\n'
+    '{"action":"scroll","clicks":-3,"x":400,"y":300} (x/y facultatifs)\n'
+    '{"action":"drag","from":[100,100],"to":[300,300]}\n'
+    '{"action":"wait","seconds":2}\n'
+    '{"action":"screenshot"}\n'
+    '{"action":"done","reason":"objectif atteint"}\n'
+    "Règles: les coordonnées sont en pixels, origine en haut à gauche de l'écran. "
+    "Agis étape par étape, ne clique que sur des éléments clairement identifiés. "
+    "Quand l'objectif est atteint, réponds avec l'action done."
+)
+
+MAX_CONSECUTIVE_ERRORS = 5
+
+
+class Agent:
+    def __init__(self, llm, max_steps=30, policy=None, run_dir=None, event_callback=None, log=print):
+        self.llm = llm
+        self.max_steps = max_steps
+        self.policy = policy or Policy()
+        self.run_dir = run_dir or os.path.join("runs", time.strftime("%Y%m%d-%H%M%S"))
+        self.event_callback = event_callback
+        self.log = log
+        self.history = []
+        self.errors = 0
+
+    def _emit(self, event):
+        self.history.append(event)
+        if self.event_callback:
+            self.event_callback(event)
+
+    def run(self, goal):
+        os.makedirs(self.run_dir, exist_ok=True)
+        messages = [
+            {"role": "system", "text": SYSTEM_PROMPT},
+            {"role": "user", "text": f"Objectif: {goal}"},
+        ]
+        self._emit({"type": "start", "goal": goal})
+        for step in range(1, self.max_steps + 1):
+            png = screen.capture_png_bytes()
+            shot_path = os.path.join(self.run_dir, f"step-{step:03d}.png")
+            with open(shot_path, "wb") as f:
+                f.write(png)
+            messages.append(
+                {"role": "user", "text": "Capture d'écran actuelle:", "image": screen.encode_b64(png)}
+            )
+            raw = self.llm.chat(messages)
+            messages.append({"role": "assistant", "text": raw})
+            try:
+                action = actions.validate(actions.parse_llm_output(raw), control.screen_size())
+            except actions.ActionError as e:
+                self.errors += 1
+                self._emit({"type": "error", "step": step, "error": str(e)})
+                messages.append(
+                    {"role": "user", "text": f"Action invalide: {e}. Réponds uniquement avec un JSON valide."}
+                )
+                if self.errors >= MAX_CONSECUTIVE_ERRORS:
+                    self._emit({"type": "abort", "reason": "trop d'erreurs consécutives"})
+                    return self.history
+                continue
+            self.errors = 0
+            self._emit({"type": "action", "step": step, "action": action, "screenshot": shot_path})
+            self.log(f"[étape {step}] {action}")
+            try:
+                self.policy.check(action)
+            except actions.ActionDenied as e:
+                self._emit({"type": "denied", "step": step, "action": action, "reason": str(e)})
+                return self.history
+            if action["action"] == "done":
+                self._emit({"type": "done", "step": step, "reason": action["reason"]})
+                return self.history
+            if action["action"] == "screenshot":
+                continue
+            result = control.execute(action)
+            messages.append({"role": "user", "text": f"Résultat: {result}"})
+        self._emit({"type": "max_steps", "max_steps": self.max_steps})
+        return self.history
