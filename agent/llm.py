@@ -23,7 +23,7 @@ class OllamaLLM:
     name = "ollama"
 
     def __init__(self, model=None, base_url=None):
-        self.model = model or os.environ.get("MAC_AGENT_MODEL", "qwen2.5vl:latest")
+        self.model = model or os.environ.get("MAC_AGENT_MODEL", "qwen3-vl:8b")
         self.base_url = (base_url or os.environ.get("MAC_AGENT_BASE_URL", "http://127.0.0.1:11434")).rstrip("/")
 
     def _messages(self, messages):

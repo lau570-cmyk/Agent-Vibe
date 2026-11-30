@@ -11,7 +11,7 @@ raccourci clavier, défilement…).
   - **Accessibilité** (pour la souris et le clavier)
   - **Enregistrement d'écran** (pour les captures)
 - Un modèle de vision, au choix :
-  - **Ollama en local** (recommandé, rien ne quitte la machine) : `brew install ollama`, puis `ollama pull qwen2.5vl`
+  - **Ollama en local** (recommandé, rien ne quitte la machine) : `brew install ollama`, puis `ollama pull qwen3-vl:8b`
   - ou une API compatible OpenAI (clé dans `MAC_AGENT_API_KEY`)
 
 ## Installation
@@ -70,7 +70,7 @@ Pour régénérer le logo : `python3 scripts/make-logo.py` (génère `assets/log
 | Variable | Rôle | Défaut |
 |---|---|---|
 | `MAC_AGENT_PROVIDER` | `ollama` ou `openai` | `ollama` |
-| `MAC_AGENT_MODEL` | nom du modèle de vision | `qwen2.5vl:latest` / `gpt-4o` |
+| `MAC_AGENT_MODEL` | nom du modèle de vision | `qwen3-vl:8b` / `gpt-4o` |
 | `MAC_AGENT_BASE_URL` | URL du serveur (Ollama ou API) | `http://127.0.0.1:11434` / `https://api.openai.com/v1` |
 | `MAC_AGENT_API_KEY` (ou `OPENAI_API_KEY`) | clé API (provider `openai`) | — |
 
