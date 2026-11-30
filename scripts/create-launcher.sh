@@ -15,10 +15,15 @@ if [[ ! -x "$VENV/bin/python" ]]; then
 fi
 
 ASSETS="$REPO_ROOT/assets"
-DESKTOP="$HOME/Desktop"
-mkdir -p "$DESKTOP"
+TARGET="$HOME/Desktop"
+if ! (touch "$TARGET/.mac-agent-wtest" 2>/dev/null && rm -f "$TARGET/.mac-agent-wtest"); then
+  TARGET="$HOME/Applications"
+  echo "Le Bureau est protégé par macOS (écriture refusée) : fichiers placés dans $TARGET" >&2
+  echo "Pour les mettre sur le Bureau : Réglages Système → Confidentialité et sécurité → Accès aux fichiers et dossiers → Bureau → coche Terminal, puis Cmd+Q Terminal et relance ce script." >&2
+fi
+mkdir -p "$TARGET"
 
-cat > "$DESKTOP/mac-agent.command" <<EOF
+cat > "$TARGET/mac-agent.command" <<EOF
 #!/bin/bash
 cd "$REPO_ROOT"
 source .venv/bin/activate
@@ -27,8 +32,8 @@ python -m agent "\$goal" --confirm
 echo "Terminé. Appuie sur Entrée pour fermer."
 read -r
 EOF
-chmod +x "$DESKTOP/mac-agent.command"
-echo "Raccourci CLI créé : $DESKTOP/mac-agent.command"
+chmod +x "$TARGET/mac-agent.command"
+echo "Raccourci CLI créé : $TARGET/mac-agent.command"
 
 if ! command -v osacompile >/dev/null 2>&1 || ! command -v iconutil >/dev/null 2>&1; then
   echo "osacompile/iconutil absents : app .app non créée (installe les outils en ligne de commande Xcode)." >&2
@@ -51,7 +56,7 @@ on run
 end run
 EOF
 
-APP="$DESKTOP/Mac-Agent.app"
+APP="$TARGET/Mac-Agent.app"
 rm -rf "$APP"
 osacompile -o "$APP" "$WORK/launcher.applescript"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/applet.icns"

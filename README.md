@@ -61,6 +61,8 @@ Ce script crée :
 - `~/Desktop/Mac-Agent.app` : une app avec le logo (`assets/logo.png`) comme icône. Double-clic → démarre le serveur local et ouvre l'interface dans Safari. Glisse-la dans le Dock ou `Applications` pour un accès permanent.
 - `~/Desktop/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`).
 
+Si macOS refuse l'écriture sur le Bureau (`Operation not permitted`) : le script se replie sur `~/Applications`. Pour autoriser le Bureau : Réglages Système → Confidentialité et sécurité → **Accès aux fichiers et dossiers** → **Bureau** → coche **Terminal**, puis quitte et relance Terminal (`Cmd+Q`) avant de relancer le script.
+
 Pour régénérer le logo : `python3 scripts/make-logo.py` (génère `assets/logo.png` et le jeu d'icônes `.iconset`).
 
 ## Variables d'environnement
