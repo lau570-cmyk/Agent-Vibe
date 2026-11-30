@@ -158,11 +158,13 @@ class LoopTest(unittest.TestCase):
 
             def chat(self, messages):
                 self.calls += 1
-                if self.calls == 1:
+                if self.calls == 3:
                     raise RuntimeError("HTTP 400 depuis ...: bad request body")
+                if self.calls < 3:
+                    return '{"action":"click","x":1,"y":1}'
                 return '{"action":"done","reason":"ok"}'
 
-        hist = self._agent(Flaky400(), max_steps=5).run("test")
+        hist = self._agent(Flaky400(), max_steps=8).run("test")
         self.assertEqual(hist[-1]["type"], "done")
         self.assertTrue(any(h["type"] == "llm_trim" for h in hist))
 
