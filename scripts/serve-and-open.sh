@@ -5,6 +5,9 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$REPO_ROOT"
 source .venv/bin/activate
 
+pkill -f "agent --serve" 2>/dev/null || true
+sleep 1
+
 LOG="$(mktemp "${TMPDIR:-/tmp}/mac-agent-serve.XXXXXX")"
 python -m agent --serve --port 8765 >"$LOG" 2>&1 &
 SERVER_PID=$!
@@ -22,6 +25,7 @@ if [[ -n "$URL" ]]; then
   echo "Serveur en arrière-plan (PID $SERVER_PID), log : $LOG"
   echo "Arrêt : kill $SERVER_PID"
 else
-  echo "URL introuvable, contenu du log ($LOG) :" >&2
+  osascript -e "display notification \"Le serveur n'a pas démarré (voir $LOG)\" with title \"Mac-Agent\"" 2>/dev/null || true
+  echo "ERREUR : serveur non démarré, contenu du log ($LOG) :" >&2
   cat "$LOG" >&2
 fi
