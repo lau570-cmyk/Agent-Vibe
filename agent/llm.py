@@ -40,13 +40,20 @@ class OllamaLLM:
             "model": self.model,
             "messages": self._messages(messages),
             "stream": False,
+            "think": False,
             "options": {"temperature": 0.2},
         }
         data = _post_json(f"{self.base_url}/api/chat", payload)
         try:
-            return data["message"]["content"]
+            msg = data["message"]
         except (KeyError, TypeError):
             raise LLMError(f"réponse Ollama inattendue: {data}")
+        content = (msg.get("content") or "").strip()
+        if not content and msg.get("thinking"):
+            content = msg["thinking"].strip()
+        if not content:
+            raise LLMError("réponse vide du modèle")
+        return content
 
 
 class OpenAICompatLLM:

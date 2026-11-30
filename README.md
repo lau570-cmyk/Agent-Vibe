@@ -123,6 +123,8 @@ export MAC_AGENT_MODEL=qwen3-vl:8b
 ```
 puis relance. Avec `--confirm`, réponds `N` à une action inutile : l'agent proposera autre chose au lieu de s'arrêter.
 
+**`{"type": "error", ..., "error": "réponse du modèle vide"}` en boucle** → le modèle est en mode « thinking » et renvoie son raisonnement dans `thinking` avec `content` vide. Corrigé : `"think": false` est envoyé à Ollama (+ repli sur `thinking`). Si ça persiste : `git pull` et réessaie.
+
 **`erreur: appel au modèle échoué (... /api/chat): HTTP Error 400`** → l'historique envoyé à Ollama est devenu trop gros (captures PNG en base64). Corrigé depuis : les captures partent en JPEG allégé et une seule image est conservée dans l'historique. Si ça persiste : `git pull`, réduis la taille d'écran envoyée, ou essaie un modèle plus léger (`ollama pull qwen2.5vl:7b` puis `--model qwen2.5vl:7b`).
 
 **Comment vérifier que l'agent voit bien l'écran** (permission Enregistrement d'écran) :
