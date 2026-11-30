@@ -25,6 +25,18 @@ SYSTEM_PROMPT = (
 )
 
 MAX_CONSECUTIVE_ERRORS = 5
+MAX_LLM_RETRIES = 3
+
+
+def _trim_images(messages):
+    last_image_idx = max((i for i, m in enumerate(messages) if m.get("image")), default=-1)
+    trimmed = []
+    for i, m in enumerate(messages):
+        m = dict(m)
+        if i != last_image_idx:
+            m.pop("image", None)
+        trimmed.append(m)
+    return trimmed
 
 
 class Agent:
@@ -43,6 +55,19 @@ class Agent:
         if self.event_callback:
             self.event_callback(event)
 
+    def _chat_with_retry(self, messages):
+        last_err = None
+        for _ in range(MAX_LLM_RETRIES):
+            try:
+                return self.llm.chat(_trim_images(messages))
+            except Exception as e:
+                last_err = e
+                self._emit({"type": "llm_error", "error": str(e)})
+                messages.append(
+                    {"role": "user", "text": f"Erreur lors de l'appel au modèle: {e}. Réessaie."}
+                )
+        raise last_err
+
     def run(self, goal):
         os.makedirs(self.run_dir, exist_ok=True)
         messages = [
@@ -55,10 +80,15 @@ class Agent:
             shot_path = os.path.join(self.run_dir, f"step-{step:03d}.png")
             with open(shot_path, "wb") as f:
                 f.write(png)
+            jpg = screen.png_to_jpeg(png)
             messages.append(
-                {"role": "user", "text": "Capture d'écran actuelle:", "image": screen.encode_b64(png)}
+                {"role": "user", "text": "Capture d'écran actuelle:", "image": screen.encode_b64(jpg)}
             )
-            raw = self.llm.chat(messages)
+            try:
+                raw = self._chat_with_retry(messages)
+            except Exception as e:
+                self._emit({"type": "abort", "reason": f"appel au modèle impossible: {e}"})
+                return self.history
             messages.append({"role": "assistant", "text": raw})
             try:
                 action = actions.validate(actions.parse_llm_output(raw), control.screen_size())

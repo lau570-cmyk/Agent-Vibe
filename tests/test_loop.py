@@ -76,6 +76,43 @@ class LoopTest(unittest.TestCase):
         self.assertIn("step-001.png", files)
         self.assertIn("step-002.png", files)
 
+    def test_trim_images_keeps_only_last(self):
+        msgs = [
+            {"role": "user", "text": "a", "image": "AAA"},
+            {"role": "assistant", "text": "b"},
+            {"role": "user", "text": "c", "image": "BBB"},
+        ]
+        out = loop._trim_images(msgs)
+        self.assertNotIn("image", out[0])
+        self.assertNotIn("image", out[1])
+        self.assertEqual(out[2]["image"], "BBB")
+
+    def test_llm_retry_then_success(self):
+        class FlakyLLM:
+            def __init__(self):
+                self.calls = 0
+
+            def chat(self, messages):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("HTTP 400")
+                return '{"action":"done","reason":"ok"}'
+
+        llm = FlakyLLM()
+        hist = self._agent(llm, max_steps=5).run("test")
+        self.assertEqual(hist[-1]["type"], "done")
+        self.assertEqual(llm.calls, 2)
+        self.assertTrue(any(h["type"] == "llm_error" for h in hist))
+
+    def test_llm_retry_exhausted_aborts(self):
+        class DeadLLM:
+            def chat(self, messages):
+                raise RuntimeError("HTTP 400")
+
+        hist = self._agent(DeadLLM(), max_steps=5).run("test")
+        self.assertEqual(hist[-1]["type"], "abort")
+        self.assertIn("appel au modèle impossible", hist[-1]["reason"])
+
 
 if __name__ == "__main__":
     unittest.main()

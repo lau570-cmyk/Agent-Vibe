@@ -51,5 +51,15 @@ def _scale(data, max_width):
     return buf.getvalue()
 
 
+def png_to_jpeg(png_bytes, max_width=1280, quality=80):
+    img = Image.open(io.BytesIO(png_bytes)).convert("RGB")
+    if img.width > max_width:
+        ratio = max_width / img.width
+        img = img.resize((max_width, int(img.height * ratio)), Image.LANCZOS)
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=quality)
+    return buf.getvalue()
+
+
 def encode_b64(data):
     return base64.b64encode(data).decode("ascii")
