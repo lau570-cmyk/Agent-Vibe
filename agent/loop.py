@@ -33,6 +33,24 @@ MAX_CONSECUTIVE_ERRORS = 5
 MAX_LLM_RETRIES = 3
 
 
+def _images_similar(a, b, size=(160, 90), threshold=1.5):
+    if a == b:
+        return True
+    try:
+        import io as _io
+
+        from PIL import Image, ImageChops
+
+        ia = Image.open(_io.BytesIO(a)).convert("L").resize(size)
+        ib = Image.open(_io.BytesIO(b)).convert("L").resize(size)
+        diff = ImageChops.difference(ia, ib)
+        hist = diff.histogram()
+        mean = sum(i * c for i, c in enumerate(hist)) / (size[0] * size[1])
+        return mean < threshold
+    except Exception:
+        return False
+
+
 def _trim_images(messages):
     last_image_idx = max((i for i, m in enumerate(messages) if m.get("image")), default=-1)
     trimmed = []
@@ -56,6 +74,7 @@ class Agent:
         self.errors = 0
         self._last_action_key = None
         self._repeat = 0
+        self._prev_png = None
 
     def _emit(self, event):
         self.history.append(event)
@@ -85,6 +104,16 @@ class Agent:
         self._emit({"type": "start", "goal": goal})
         for step in range(1, self.max_steps + 1):
             png = screen.capture_png_bytes()
+            if self._prev_png is not None and _images_similar(self._prev_png, png):
+                self._emit({"type": "no_change", "step": step})
+                messages.append(
+                    {
+                        "role": "user",
+                        "text": "L'écran n'a PAS changé depuis la dernière action. Ne répète pas la même action : "
+                        "essaie une autre approche (ex. Spotlight : key command+space, tape le nom de l'app, puis Entrée).",
+                    }
+                )
+            self._prev_png = png
             shot_path = os.path.join(self.run_dir, f"step-{step:03d}.png")
             with open(shot_path, "wb") as f:
                 f.write(png)

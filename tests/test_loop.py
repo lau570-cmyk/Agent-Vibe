@@ -78,6 +78,34 @@ class LoopTest(unittest.TestCase):
         self.assertTrue(any(h["type"] == "stuck" for h in hist))
         self.assertEqual(hist[-1]["type"], "done")
 
+    def test_images_similar(self):
+        import io
+
+        from PIL import Image
+
+        def png(color):
+            buf = io.BytesIO()
+            Image.new("RGB", (100, 100), color).save(buf, format="PNG")
+            return buf.getvalue()
+
+        self.assertTrue(loop._images_similar(png((255, 255, 255)), png((255, 255, 255))))
+        self.assertFalse(loop._images_similar(png((255, 255, 255)), png((0, 0, 0))))
+        self.assertFalse(loop._images_similar(b"pas une image", b"non plus"))
+
+    def test_no_change_event_when_screen_static(self):
+        import io
+
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (800, 600), (30, 30, 30)).save(buf, format="PNG")
+        static_png = buf.getvalue()
+        screen.capture_png_bytes = lambda max_width=1440: static_png
+        llm = FakeLLM(['{"action":"click","x":1,"y":1}'] * 3 + ['{"action":"done","reason":"ok"}'])
+        hist = self._agent(llm, max_steps=6).run("test")
+        self.assertTrue(any(h["type"] == "no_change" for h in hist))
+        self.assertEqual(hist[-1]["type"], "done")
+
     def test_screenshots_saved(self):
         llm = FakeLLM(['{"action":"screenshot"}', '{"action":"done","reason":"ok"}'])
         agent = self._agent(llm, max_steps=5)

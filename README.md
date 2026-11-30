@@ -116,6 +116,13 @@ Solutions, dans l'ordre :
 5. Diagnostic direct : `screencapture /tmp/x.png && ls -la /tmp/x.png` — si ça échoue encore, la permission n'est toujours pas accordée
 6. Pour l'app du bureau : idem avec **Mac-Agent** (`/Users/<toi>/Desktop/Mac-Agent.app`) dans Accessibilité **et** Enregistrement de l'écran
 
+**Le modèle boucle sur la même action sans que rien ne change à l'écran** → la détection de changement d'écran est active (événement `no_change` + message au modèle), mais la qualité dépend beaucoup du modèle de vision. Essaie un modèle plus récent/plus gros :
+```bash
+ollama pull qwen3-vl:8b
+export MAC_AGENT_MODEL=qwen3-vl:8b
+```
+puis relance. Avec `--confirm`, réponds `N` à une action inutile : l'agent proposera autre chose au lieu de s'arrêter.
+
 **`erreur: appel au modèle échoué (... /api/chat): HTTP Error 400`** → l'historique envoyé à Ollama est devenu trop gros (captures PNG en base64). Corrigé depuis : les captures partent en JPEG allégé et une seule image est conservée dans l'historique. Si ça persiste : `git pull`, réduis la taille d'écran envoyée, ou essaie un modèle plus léger (`ollama pull qwen2.5vl:7b` puis `--model qwen2.5vl:7b`).
 
 **Comment vérifier que l'agent voit bien l'écran** (permission Enregistrement d'écran) :

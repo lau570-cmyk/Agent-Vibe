@@ -39,7 +39,12 @@ def main(argv=None):
     policy = Policy(
         require_confirmation=args.confirm, confirm_callback=_confirm if args.confirm else None
     )
-    agent = Agent(llm, max_steps=args.max_steps, policy=policy)
+
+    def _on_event(event):
+        if event["type"] != "action":
+            print(json.dumps(event, ensure_ascii=False))
+
+    agent = Agent(llm, max_steps=args.max_steps, policy=policy, event_callback=_on_event)
     history = agent.run(args.goal)
     print(json.dumps(history[-1], ensure_ascii=False))
     return 0
