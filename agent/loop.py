@@ -83,12 +83,16 @@ class Agent:
 
     def _chat_with_retry(self, messages):
         last_err = None
-        for _ in range(MAX_LLM_RETRIES):
+        for attempt in range(MAX_LLM_RETRIES):
             try:
                 return self.llm.chat(_trim_images(messages))
             except Exception as e:
                 last_err = e
                 self._emit({"type": "llm_error", "error": str(e)})
+                if "HTTP 400" in str(e) and attempt == 0 and len(messages) > 6:
+                    messages = messages[:1] + messages[-4:]
+                    self._emit({"type": "llm_trim", "note": "historique raccourci après HTTP 400"})
+                    continue
                 messages.append(
                     {"role": "user", "text": f"Erreur lors de l'appel au modèle: {e}. Réessaie."}
                 )

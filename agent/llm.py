@@ -1,5 +1,6 @@
 import json
 import os
+import urllib.error
 import urllib.request
 
 
@@ -15,6 +16,9 @@ def _post_json(url, payload, headers=None, timeout=180):
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
             return json.loads(resp.read().decode("utf-8"))
+    except urllib.error.HTTPError as e:
+        body = e.read().decode("utf-8", "replace")
+        raise LLMError(f"HTTP {e.code} depuis {url}: {body[:500]}")
     except Exception as e:
         raise LLMError(f"appel au modèle échoué ({url}): {e}")
 

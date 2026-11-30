@@ -151,6 +151,21 @@ class LoopTest(unittest.TestCase):
         self.assertEqual(hist[-1]["type"], "abort")
         self.assertIn("appel au modèle impossible", hist[-1]["reason"])
 
+    def test_http400_trims_history_then_recovers(self):
+        class Flaky400:
+            def __init__(self):
+                self.calls = 0
+
+            def chat(self, messages):
+                self.calls += 1
+                if self.calls == 1:
+                    raise RuntimeError("HTTP 400 depuis ...: bad request body")
+                return '{"action":"done","reason":"ok"}'
+
+        hist = self._agent(Flaky400(), max_steps=5).run("test")
+        self.assertEqual(hist[-1]["type"], "done")
+        self.assertTrue(any(h["type"] == "llm_trim" for h in hist))
+
 
 if __name__ == "__main__":
     unittest.main()
