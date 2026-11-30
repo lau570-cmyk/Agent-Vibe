@@ -17,6 +17,12 @@ def capture_png_bytes(max_width=1440):
             subprocess.run(["screencapture", "-x", "-t", "png", path], check=True, timeout=20)
             with open(path, "rb") as f:
                 data = f.read()
+        except subprocess.CalledProcessError:
+            raise RuntimeError(
+                "capture d'écran refusée par macOS : vérifie Réglages Système → Confidentialité et sécurité → "
+                "« Enregistrement de l'écran et des sons du système » → Terminal doit être coché, "
+                "puis quitte complètement Terminal (Cmd+Q) et relance-le"
+            )
         finally:
             os.unlink(path)
     else:

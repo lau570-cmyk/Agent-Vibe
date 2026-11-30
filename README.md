@@ -106,6 +106,14 @@ Solutions, dans l'ordre :
 
 **`command not found: python3`** → installer Python depuis [python.org](https://www.python.org/downloads/) (case « Add Python to PATH » cochée).
 
+**`screencapture ... returned non-zero exit status 1` / `could not create image from display`** (ou `RuntimeError: capture d'écran refusée par macOS`) → la permission Enregistrement d'écran n'est pas effective pour Terminal. Vérifie, dans l'ordre :
+1. Réglages Système → Confidentialité et sécurité → **« Enregistrement de l'écran et des sons du système »** (pas la section « sons uniquement ») → **Terminal** doit être coché ✅
+2. **Quitte complètement Terminal (`Cmd+Q`) et rouvre-le** : la permission n'est prise en compte qu'au lancement
+3. Si l'entrée Terminal semble périmée : bouton **« - »** pour la retirer, `Cmd+Q` Terminal, puis « + » → `/Applications/Utilities/Terminal.app` → coche-la, `Cmd+Q` Terminal, rouvre
+4. Si une alerte système « Terminal veut enregistrer l'écran » apparaît → clique « Autoriser »
+5. Diagnostic direct : `screencapture /tmp/x.png && ls -la /tmp/x.png` — si ça échoue encore, la permission n'est toujours pas accordée
+6. Pour l'app du bureau : idem avec **Mac-Agent** (`/Users/<toi>/Desktop/Mac-Agent.app`) dans Accessibilité **et** Enregistrement de l'écran
+
 **Comment vérifier que l'agent voit bien l'écran** (permission Enregistrement d'écran) :
 ```bash
 cd ~/Agent-Vibe && source .venv/bin/activate
