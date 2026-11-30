@@ -56,12 +56,12 @@ Sur le Mac, après l'installation :
 bash scripts/create-launcher.sh
 ```
 
-Ce script crée :
+Ce script crée (dans `~/Applications`, fiable même si le Bureau est synchronisé iCloud) :
 
-- `~/Desktop/Mac-Agent.app` : une app avec le logo (`assets/logo.png`) comme icône. Double-clic → démarre le serveur local et ouvre l'interface dans Safari. Glisse-la dans le Dock ou `Applications` pour un accès permanent.
-- `~/Desktop/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`).
+- `~/Applications/Mac-Agent.app` : une app avec le logo (`assets/logo.png`) comme icône. Double-clic → démarre le serveur local et ouvre l'interface dans Safari. Ouvre-la via **Finder → Applications**, puis glisse-la dans le **Dock** pour un accès permanent en un clic.
+- `~/Applications/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`).
 
-Si macOS refuse l'écriture sur le Bureau (`Operation not permitted`) : le script se replie sur `~/Applications`. Pour autoriser le Bureau : Réglages Système → Confidentialité et sécurité → **Accès aux fichiers et dossiers** → **Bureau** → coche **Terminal**, puis quitte et relance Terminal (`Cmd+Q`) avant de relancer le script.
+Le Bureau n'est pas utilisé volontairement : s'il est synchronisé via iCloud (« Bureau et Documents »), les icônes et fichiers qui y sont déposés peuvent finir dans le nuage ou la corbeille iCloud.
 
 Pour régénérer le logo : `python3 scripts/make-logo.py` (génère `assets/logo.png` et le jeu d'icônes `.iconset`).
 

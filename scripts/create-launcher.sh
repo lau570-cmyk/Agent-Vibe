@@ -15,12 +15,7 @@ if [[ ! -x "$VENV/bin/python" ]]; then
 fi
 
 ASSETS="$REPO_ROOT/assets"
-TARGET="$HOME/Desktop"
-if ! (touch "$TARGET/.mac-agent-wtest" 2>/dev/null && rm -f "$TARGET/.mac-agent-wtest"); then
-  TARGET="$HOME/Applications"
-  echo "Le Bureau est protégé par macOS (écriture refusée) : fichiers placés dans $TARGET" >&2
-  echo "Pour les mettre sur le Bureau : Réglages Système → Confidentialité et sécurité → Accès aux fichiers et dossiers → Bureau → coche Terminal, puis Cmd+Q Terminal et relance ce script." >&2
-fi
+TARGET="$HOME/Applications"
 mkdir -p "$TARGET"
 
 cat > "$TARGET/mac-agent.command" <<EOF
@@ -84,5 +79,5 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 EOF
 
 echo "App créée avec le logo : $APP"
-echo "Double-clique dessus pour lancer l'agent (l'interface s'ouvre dans Safari)."
-echo "Glisse-la dans le Dock ou dans Applications pour un accès permanent."
+echo "Ouvre-la via Finder → Applications → Mac-Agent.app, puis glisse-la dans le Dock pour un accès permanent."
+echo "(Le Bureau n'est pas utilisé : s'il est synchronisé iCloud, les icônes y sont peu fiables.)"
