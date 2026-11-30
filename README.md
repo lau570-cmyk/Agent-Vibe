@@ -59,7 +59,7 @@ bash scripts/create-launcher.sh
 Ce script crée (dans `~/Applications`, fiable même si le Bureau est synchronisé iCloud) :
 
 - `~/Applications/Mac-Agent.app` : une app avec le logo (`assets/logo.png`) comme icône. Double-clic → démarre le serveur local et ouvre l'interface dans Safari. Ouvre-la via **Finder → Applications**, puis glisse-la dans le **Dock** pour un accès permanent en un clic.
-- `~/Applications/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`).
+- `~/Applications/mac-agent.command` : raccourci en ligne de commande (demande l'objectif, lance avec `--confirm`). Double-clic → s'ouvre dans Terminal, qui a déjà les permissions : c'est le chemin le plus simple pour un premier test (`bash ~/Applications/mac-agent.command`).
 
 Le Bureau n'est pas utilisé volontairement : s'il est synchronisé via iCloud (« Bureau et Documents »), les icônes et fichiers qui y sont déposés peuvent finir dans le nuage ou la corbeille iCloud.
 

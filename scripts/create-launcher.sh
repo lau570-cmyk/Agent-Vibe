@@ -55,13 +55,14 @@ APP="$TARGET/Mac-Agent.app"
 rm -rf "$APP"
 osacompile -o "$APP" "$WORK/launcher.applescript"
 cp "$WORK/AppIcon.icns" "$APP/Contents/Resources/applet.icns"
-cat > "$APP/Contents/Info.plist" <<'EOF'
+EXEC_NAME="$(basename "$(find "$APP/Contents/MacOS" -type f | head -1)")"
+cat > "$APP/Contents/Info.plist" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
 	<key>CFBundleExecutable</key>
-	<string>Mac-Agent</string>
+	<string>$EXEC_NAME</string>
 	<key>CFBundleIconFile</key>
 	<string>applet</string>
 	<key>CFBundleIdentifier</key>
@@ -77,6 +78,10 @@ cat > "$APP/Contents/Info.plist" <<'EOF'
 </dict>
 </plist>
 EOF
+if [[ ! -x "$APP/Contents/MacOS/$EXEC_NAME" ]]; then
+  echo "ERREUR: exécutable introuvable dans $APP/Contents/MacOS" >&2
+  exit 1
+fi
 
 echo "App créée avec le logo : $APP"
 echo "Ouvre-la via Finder → Applications → Mac-Agent.app, puis glisse-la dans le Dock pour un accès permanent."
